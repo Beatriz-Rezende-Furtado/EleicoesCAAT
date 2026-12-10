@@ -54,3 +54,4 @@ C:\Users\supor\Downloads\EleicoesCaat\EleicoesCaat\obj\Debug\net10.0\refint\Elei
 C:\Users\supor\Downloads\EleicoesCaat\EleicoesCaat\obj\Debug\net10.0\EleicoesCaat.pdb
 C:\Users\supor\Downloads\EleicoesCaat\EleicoesCaat\obj\Debug\net10.0\EleicoesCaat.genruntimeconfig.cache
 C:\Users\supor\Downloads\EleicoesCaat\EleicoesCaat\obj\Debug\net10.0\ref\EleicoesCaat.dll
+C:\Users\supor\Downloads\EleicoesCaat\EleicoesCaat\obj\Debug\net10.0\EleicoesCaat.sourcelink.json

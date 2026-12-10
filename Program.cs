@@ -1,3 +1,4 @@
+
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -5,7 +6,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Google.Apis.Auth.OAuth2;
-
 
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
@@ -16,7 +16,6 @@ const string FirebaseDatabaseUrl =
 const string FirebasePath = "eleicao.json";
 
 var apuracao = new DateTime(2026, 12, 11, 20, 45, 0);
-
 
 DateTime AgoraMt() =>
     DateTime.UtcNow.AddHours(-4);
@@ -37,8 +36,9 @@ if (!File.Exists(caminhoCredencial))
     );
 }
 
-var credencial = GoogleCredential
-    .FromFile(caminhoCredencial)
+var credencial = CredentialFactory
+    .FromFile<ServiceAccountCredential>(caminhoCredencial)
+    .ToGoogleCredential()
     .CreateScoped(
         "https://www.googleapis.com/auth/firebase.database",
         "https://www.googleapis.com/auth/userinfo.email"
@@ -52,28 +52,16 @@ var opcoesJson = new JsonSerializerOptions
     PropertyNameCaseInsensitive = true
 };
 
-
-var dadosIniciais = new ElectionData
-{
-    Eleitores = new Dictionary<string, Eleitor>(),
-    Chapas = new Dictionary<string, int>
-    {
-        ["ERROR 418"] = 0,
-        ["ERROR 2"] = 0
-    }
-};
-
-
-string UrlFirebase =>
+var urlFirebase =
     FirebaseDatabaseUrl.TrimEnd('/') + "/" + FirebasePath;
-
 
 async Task<HttpRequestMessage> CriarRequisicaoAsync(
     HttpMethod metodo,
     string url
 )
 {
-    var token = await credencial.GetAccessTokenForRequestAsync();
+    var token = await ((ITokenAccess)credencial.UnderlyingCredential)
+        .GetAccessTokenForRequestAsync();
 
     var request = new HttpRequestMessage(metodo, url);
 
@@ -83,12 +71,11 @@ async Task<HttpRequestMessage> CriarRequisicaoAsync(
     return request;
 }
 
-
 async Task<(ElectionData Dados, string Etag)> LerDadosComEtagAsync()
 {
     using var request = await CriarRequisicaoAsync(
         HttpMethod.Get,
-        UrlFirebase
+        urlFirebase
     );
 
     request.Headers.TryAddWithoutValidation(
@@ -120,14 +107,12 @@ async Task<(ElectionData Dados, string Etag)> LerDadosComEtagAsync()
     return (dados, etag);
 }
 
-
 async Task<ElectionData> LerDadosAsync()
 {
     var resultado = await LerDadosComEtagAsync();
 
     return resultado.Dados;
 }
-
 
 async Task<ElectionData> AtualizarDadosAsync(
     Func<ElectionData, bool> alterar
@@ -149,7 +134,6 @@ async Task<ElectionData> AtualizarDadosAsync(
             };
         }
 
-        // Se não houver alteração, não grava.
         if (!alterar(dados))
         {
             return dados;
@@ -159,7 +143,7 @@ async Task<ElectionData> AtualizarDadosAsync(
 
         using var request = await CriarRequisicaoAsync(
             HttpMethod.Put,
-            UrlFirebase
+            urlFirebase
         );
 
         request.Headers.TryAddWithoutValidation(
@@ -177,7 +161,6 @@ async Task<ElectionData> AtualizarDadosAsync(
 
         if (response.StatusCode == HttpStatusCode.PreconditionFailed)
         {
-            
             await Task.Delay(50);
             continue;
         }
@@ -192,7 +175,6 @@ async Task<ElectionData> AtualizarDadosAsync(
     );
 }
 
-
 string HashMatricula(string matricula)
 {
     var bytes = SHA256.HashData(
@@ -201,7 +183,6 @@ string HashMatricula(string matricula)
 
     return Convert.ToHexString(bytes);
 }
-
 
 string? Validar(Pedido p)
 {
@@ -226,17 +207,11 @@ string? Validar(Pedido p)
         return "A matrícula deve ter no mínimo 17 dígitos, só números.";
     }
 
-    if (string.IsNullOrWhiteSpace(p.Chapa))
-    {
-        return "Selecione uma chapa.";
-    }
-
     return null;
 }
 
 static IResult Erro(string mensagem) =>
     Results.BadRequest(new { mensagem });
-
 
 string ObterTotais(ElectionData dados)
 {
@@ -316,7 +291,6 @@ app.MapPost("/api/votar", async (Pedido p) =>
     return Results.Ok();
 });
 
-
 app.MapGet("/api/resultado", async () =>
 {
     if (AgoraMt() < apuracao)
@@ -340,9 +314,7 @@ app.MapGet("/api/resultado", async () =>
     return Results.Ok(lista);
 });
 
-
 app.Run();
-
 
 record Pedido(
     string? Nome,

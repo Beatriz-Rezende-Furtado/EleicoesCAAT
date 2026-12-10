@@ -3,13 +3,11 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 
 WORKDIR /src
 
-COPY ["EleicoesCaat/EleicoesCaat.csproj", "EleicoesCaat/"]
+COPY ["EleicoesCaat.csproj", "./"]
 
-RUN dotnet restore "EleicoesCaat/EleicoesCaat.csproj"
+RUN dotnet restore "EleicoesCaat.csproj"
 
 COPY . .
-
-WORKDIR /src/EleicoesCaat
 
 RUN dotnet publish "EleicoesCaat.csproj" -c Release -o /app/publish /p:UseAppHost=false
 

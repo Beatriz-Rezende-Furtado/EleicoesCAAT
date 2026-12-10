@@ -1,199 +1,365 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
-using Microsoft.Data.Sqlite;
+using Google.Apis.Auth.OAuth2;
+
 
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
-var caminhoBanco = Environment.GetEnvironmentVariable("ELEICOES_DB_PATH");
+const string FirebaseDatabaseUrl =
+    "https://eleicoescaat-default-rtdb.firebaseio.com/";
 
-if (string.IsNullOrWhiteSpace(caminhoBanco))
-    caminhoBanco = "eleicoes.db";
-
-var pastaBanco = Path.GetDirectoryName(Path.GetFullPath(caminhoBanco));
-
-if (!string.IsNullOrEmpty(pastaBanco))
-    Directory.CreateDirectory(pastaBanco);
-
-var conexaoString = new SqliteConnectionStringBuilder
-{
-    DataSource = caminhoBanco
-}.ToString();
+const string FirebasePath = "eleicao.json";
 
 var apuracao = new DateTime(2026, 12, 11, 20, 45, 0);
 
+
 DateTime AgoraMt() =>
-    DateTime.SpecifyKind(DateTime.UtcNow.AddHours(-4), DateTimeKind.Unspecified);
+    DateTime.UtcNow.AddHours(-4);
 
-using (var db = Abrir())
+var caminhoCredencial =
+    Environment.GetEnvironmentVariable("GOOGLE_APPLICATION_CREDENTIALS")
+    ?? "/etc/secrets/firebase-service-account.json";
+
+if (!File.Exists(caminhoCredencial))
 {
-    Comando(db, """
-        CREATE TABLE IF NOT EXISTS Eleitores (
-            Matricula TEXT PRIMARY KEY,
-            Nome TEXT NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS Chapas (
-            Nome TEXT PRIMARY KEY,
-            Votos INTEGER NOT NULL DEFAULT 0
-        );
-
-        INSERT OR IGNORE INTO Chapas (Nome)
-        VALUES ('ERROR 418'), ('ERROR 2');
-        """).ExecuteNonQuery();
+    caminhoCredencial = "firebase-service-account.json";
 }
 
-app.UseDefaultFiles();
-app.UseStaticFiles();
-
-app.MapPost("/api/entrar", (Pedido p) =>
+if (!File.Exists(caminhoCredencial))
 {
-    if (Validar(p) is string erro)
-        return Erro(erro);
+    throw new FileNotFoundException(
+        "Credencial do Firebase não encontrada."
+    );
+}
 
-    using var db = Abrir();
-
-    var cmd = Comando(
-        db,
-        "SELECT COUNT(*) FROM Eleitores WHERE Matricula = $m"
+var credencial = GoogleCredential
+    .FromFile(caminhoCredencial)
+    .CreateScoped(
+        "https://www.googleapis.com/auth/firebase.database",
+        "https://www.googleapis.com/auth/userinfo.email"
     );
 
-    cmd.Parameters.AddWithValue("$m", p.Matricula);
+var http = new HttpClient();
 
-    return (long)cmd.ExecuteScalar()! > 0
-        ? Erro("Essa matrícula já votou.")
-        : Results.Ok();
-});
-
-app.MapPost("/api/votar", (Pedido p) =>
+var opcoesJson = new JsonSerializerOptions
 {
-    if (Validar(p) is string erro)
-        return Erro(erro);
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true
+};
 
-    using var db = Abrir();
-    using var tx = db.BeginTransaction();
 
-    var voto = Comando(
-        db,
-        "UPDATE Chapas SET Votos = Votos + 1 WHERE Nome = $c",
-        tx
-    );
-
-    voto.Parameters.AddWithValue("$c", p.Chapa ?? "");
-
-    if (voto.ExecuteNonQuery() == 0)
-        return Erro("Chapa inválida.");
-
-    // Registra o eleitor sem associá-lo à chapa escolhida.
-    var eleitor = Comando(
-        db,
-        """
-        INSERT OR IGNORE INTO Eleitores (Matricula, Nome)
-        VALUES ($m, $n)
-        """,
-        tx
-    );
-
-    eleitor.Parameters.AddWithValue("$m", p.Matricula);
-    eleitor.Parameters.AddWithValue("$n", p.Nome!.Trim());
-
-    if (eleitor.ExecuteNonQuery() == 0)
-        return Erro("Essa matrícula já votou.");
-
-    tx.Commit();
-
-    app.Logger.LogInformation(
-        "VOTO REGISTRADO | {Totais}",
-        ObterTotais(db)
-    );
-
-    return Results.Ok();
-});
-
-app.MapGet("/api/resultado", () =>
+var dadosIniciais = new ElectionData
 {
-    if (AgoraMt() < apuracao)
-        return Erro("A apuração será em 11/12/2026, às 20h45.");
-
-    using var db = Abrir();
-
-    using var r = Comando(
-        db,
-        "SELECT Nome, Votos FROM Chapas ORDER BY Votos DESC"
-    ).ExecuteReader();
-
-    var lista = new List<object>();
-
-    while (r.Read())
+    Eleitores = new Dictionary<string, Eleitor>(),
+    Chapas = new Dictionary<string, int>
     {
-        lista.Add(new
-        {
-            chapa = r.GetString(0),
-            votos = r.GetInt64(1)
-        });
+        ["ERROR 418"] = 0,
+        ["ERROR 2"] = 0
+    }
+};
+
+
+string UrlFirebase =>
+    FirebaseDatabaseUrl.TrimEnd('/') + "/" + FirebasePath;
+
+
+async Task<HttpRequestMessage> CriarRequisicaoAsync(
+    HttpMethod metodo,
+    string url
+)
+{
+    var token = await credencial.GetAccessTokenForRequestAsync();
+
+    var request = new HttpRequestMessage(metodo, url);
+
+    request.Headers.Authorization =
+        new AuthenticationHeaderValue("Bearer", token);
+
+    return request;
+}
+
+
+async Task<(ElectionData Dados, string Etag)> LerDadosComEtagAsync()
+{
+    using var request = await CriarRequisicaoAsync(
+        HttpMethod.Get,
+        UrlFirebase
+    );
+
+    request.Headers.TryAddWithoutValidation(
+        "X-Firebase-ETag",
+        "true"
+    );
+
+    using var response = await http.SendAsync(request);
+
+    response.EnsureSuccessStatusCode();
+
+    var json = await response.Content.ReadAsStringAsync();
+
+    var etag = response.Headers.ETag?.ToString();
+
+    if (string.IsNullOrWhiteSpace(etag))
+    {
+        throw new Exception("O Firebase não retornou o ETag.");
     }
 
-    return Results.Ok(lista);
-});
+    var dados = JsonSerializer.Deserialize<ElectionData>(
+        json,
+        opcoesJson
+    ) ?? new ElectionData();
 
-app.Run();
+    dados.Eleitores ??= new Dictionary<string, Eleitor>();
+    dados.Chapas ??= new Dictionary<string, int>();
+
+    return (dados, etag);
+}
+
+
+async Task<ElectionData> LerDadosAsync()
+{
+    var resultado = await LerDadosComEtagAsync();
+
+    return resultado.Dados;
+}
+
+
+async Task<ElectionData> AtualizarDadosAsync(
+    Func<ElectionData, bool> alterar
+)
+{
+    for (int tentativa = 0; tentativa < 20; tentativa++)
+    {
+        var (dados, etag) = await LerDadosComEtagAsync();
+
+        dados.Eleitores ??= new Dictionary<string, Eleitor>();
+        dados.Chapas ??= new Dictionary<string, int>();
+
+        if (dados.Chapas.Count == 0)
+        {
+            dados.Chapas = new Dictionary<string, int>
+            {
+                ["ERROR 418"] = 0,
+                ["ERROR 2"] = 0
+            };
+        }
+
+        // Se não houver alteração, não grava.
+        if (!alterar(dados))
+        {
+            return dados;
+        }
+
+        var json = JsonSerializer.Serialize(dados, opcoesJson);
+
+        using var request = await CriarRequisicaoAsync(
+            HttpMethod.Put,
+            UrlFirebase
+        );
+
+        request.Headers.TryAddWithoutValidation(
+            "If-Match",
+            etag
+        );
+
+        request.Content = new StringContent(
+            json,
+            Encoding.UTF8,
+            "application/json"
+        );
+
+        using var response = await http.SendAsync(request);
+
+        if (response.StatusCode == HttpStatusCode.PreconditionFailed)
+        {
+            
+            await Task.Delay(50);
+            continue;
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        return dados;
+    }
+
+    throw new Exception(
+        "Não foi possível atualizar o Firebase após várias tentativas."
+    );
+}
+
+
+string HashMatricula(string matricula)
+{
+    var bytes = SHA256.HashData(
+        Encoding.UTF8.GetBytes(matricula)
+    );
+
+    return Convert.ToHexString(bytes);
+}
+
 
 string? Validar(Pedido p)
 {
     if (AgoraMt() >= apuracao)
+    {
         return "A votação foi encerrada.";
+    }
 
     if ((p.Nome ?? "").Split(
         ' ',
         StringSplitOptions.RemoveEmptyEntries
     ).Length < 2)
+    {
         return "Digite seu nome completo, com sobrenome.";
+    }
 
     if (!Regex.IsMatch(
         p.Matricula ?? "",
         "^[0-9]{17,}$"
     ))
-        return "A matrícula deve ter no mínimo 17 dígitos, só números.";
-
-    return null;
-}
-
-string ObterTotais(SqliteConnection db)
-{
-    using var r = Comando(
-        db,
-        "SELECT Nome, Votos FROM Chapas ORDER BY Nome"
-    ).ExecuteReader();
-
-    var totais = new List<string>();
-
-    while (r.Read())
     {
-        totais.Add($"{r.GetString(0)}: {r.GetInt64(1)} votos");
+        return "A matrícula deve ter no mínimo 17 dígitos, só números.";
     }
 
-    return string.Join(" | ", totais);
+    if (string.IsNullOrWhiteSpace(p.Chapa))
+    {
+        return "Selecione uma chapa.";
+    }
+
+    return null;
 }
 
 static IResult Erro(string mensagem) =>
     Results.BadRequest(new { mensagem });
 
-SqliteConnection Abrir()
+
+string ObterTotais(ElectionData dados)
 {
-    var db = new SqliteConnection(conexaoString);
-    db.Open();
-    return db;
+    return string.Join(
+        " | ",
+        dados.Chapas.OrderBy(c => c.Key)
+            .Select(c => $"{c.Key}: {c.Value} votos")
+    );
 }
 
-static SqliteCommand Comando(
-    SqliteConnection db,
-    string sql,
-    SqliteTransaction? tx = null
-)
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.MapPost("/api/entrar", async (Pedido p) =>
 {
-    var cmd = db.CreateCommand();
-    cmd.CommandText = sql;
-    cmd.Transaction = tx;
-    return cmd;
+    if (Validar(p) is string erro)
+    {
+        return Erro(erro);
+    }
+
+    var dados = await LerDadosAsync();
+
+    var matriculaHash = HashMatricula(p.Matricula!);
+
+    return dados.Eleitores.ContainsKey(matriculaHash)
+        ? Erro("Essa matrícula já votou.")
+        : Results.Ok();
+});
+
+app.MapPost("/api/votar", async (Pedido p) =>
+{
+    if (Validar(p) is string erro)
+    {
+        return Erro(erro);
+    }
+
+    var matriculaHash = HashMatricula(p.Matricula!);
+
+    string? erroVoto = null;
+
+    var dados = await AtualizarDadosAsync(dados =>
+    {
+        erroVoto = null;
+
+        if (dados.Eleitores.ContainsKey(matriculaHash))
+        {
+            erroVoto = "Essa matrícula já votou.";
+            return false;
+        }
+
+        if (!dados.Chapas.ContainsKey(p.Chapa!))
+        {
+            erroVoto = "Chapa inválida.";
+            return false;
+        }
+
+        dados.Eleitores[matriculaHash] = new Eleitor
+        {
+            Nome = p.Nome!.Trim()
+        };
+
+        dados.Chapas[p.Chapa!]++;
+
+        return true;
+    });
+
+    if (erroVoto != null)
+    {
+        return Erro(erroVoto);
+    }
+
+    app.Logger.LogInformation(
+        "VOTO REGISTRADO | {Totais}",
+        ObterTotais(dados)
+    );
+
+    return Results.Ok();
+});
+
+
+app.MapGet("/api/resultado", async () =>
+{
+    if (AgoraMt() < apuracao)
+    {
+        return Erro(
+            "A apuração será em 11/12/2026, às 20h45."
+        );
+    }
+
+    var dados = await LerDadosAsync();
+
+    var lista = dados.Chapas
+        .OrderByDescending(c => c.Value)
+        .Select(c => new
+        {
+            chapa = c.Key,
+            votos = c.Value
+        })
+        .ToList();
+
+    return Results.Ok(lista);
+});
+
+
+app.Run();
+
+
+record Pedido(
+    string? Nome,
+    string? Matricula,
+    string? Chapa
+);
+
+public class ElectionData
+{
+    public Dictionary<string, Eleitor> Eleitores { get; set; }
+        = new();
+
+    public Dictionary<string, int> Chapas { get; set; }
+        = new();
 }
 
-record Pedido(string? Nome, string? Matricula, string? Chapa);
+public class Eleitor
+{
+    public string Nome { get; set; } = "";
+}

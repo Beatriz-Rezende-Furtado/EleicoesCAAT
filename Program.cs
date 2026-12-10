@@ -71,6 +71,30 @@ async Task<HttpRequestMessage> CriarRequisicaoAsync(
     return request;
 }
 
+async Task<ElectionData> LerDadosAsync()
+{
+    using var request = await CriarRequisicaoAsync(
+        HttpMethod.Get,
+        urlFirebase
+    );
+
+    using var response = await http.SendAsync(request);
+
+    var json = await response.Content.ReadAsStringAsync();
+
+    response.EnsureSuccessStatusCode();
+
+    var dados = JsonSerializer.Deserialize<ElectionData>(
+        json,
+        opcoesJson
+    ) ?? new ElectionData();
+
+    dados.Eleitores ??= new Dictionary<string, Eleitor>();
+    dados.Chapas ??= new Dictionary<string, int>();
+
+    return dados;
+}
+
 async Task<(ElectionData Dados, string Etag)> LerDadosComEtagAsync()
 {
     using var request = await CriarRequisicaoAsync(
@@ -85,15 +109,32 @@ async Task<(ElectionData Dados, string Etag)> LerDadosComEtagAsync()
 
     using var response = await http.SendAsync(request);
 
-    response.EnsureSuccessStatusCode();
-
     var json = await response.Content.ReadAsStringAsync();
 
-    var etag = response.Headers.ETag?.ToString();
+    response.EnsureSuccessStatusCode();
+
+    string? etag = response.Headers.ETag?.ToString();
+
+    if (string.IsNullOrWhiteSpace(etag) &&
+        response.Headers.TryGetValues("ETag", out var valoresEtag))
+    {
+        etag = valoresEtag.FirstOrDefault();
+    }
 
     if (string.IsNullOrWhiteSpace(etag))
     {
-        throw new Exception("O Firebase não retornou o ETag.");
+        var cabecalhos = string.Join(
+            " | ",
+            response.Headers.Select(h =>
+                $"{h.Key}: {string.Join(", ", h.Value)}")
+        );
+
+        throw new Exception(
+            $"Firebase não retornou ETag. " +
+            $"Status: {(int)response.StatusCode}. " +
+            $"Cabeçalhos: {cabecalhos}. " +
+            $"Resposta: {json}"
+        );
     }
 
     var dados = JsonSerializer.Deserialize<ElectionData>(
@@ -105,13 +146,6 @@ async Task<(ElectionData Dados, string Etag)> LerDadosComEtagAsync()
     dados.Chapas ??= new Dictionary<string, int>();
 
     return (dados, etag);
-}
-
-async Task<ElectionData> LerDadosAsync()
-{
-    var resultado = await LerDadosComEtagAsync();
-
-    return resultado.Dados;
 }
 
 async Task<ElectionData> AtualizarDadosAsync(
@@ -248,6 +282,11 @@ app.MapPost("/api/votar", async (Pedido p) =>
         return Erro(erro);
     }
 
+    if (string.IsNullOrWhiteSpace(p.Chapa))
+    {
+        return Erro("Selecione uma chapa.");
+    }
+
     var matriculaHash = HashMatricula(p.Matricula!);
 
     string? erroVoto = null;
@@ -262,7 +301,7 @@ app.MapPost("/api/votar", async (Pedido p) =>
             return false;
         }
 
-        if (!dados.Chapas.ContainsKey(p.Chapa!))
+        if (!dados.Chapas.ContainsKey(p.Chapa))
         {
             erroVoto = "Chapa inválida.";
             return false;
@@ -273,7 +312,7 @@ app.MapPost("/api/votar", async (Pedido p) =>
             Nome = p.Nome!.Trim()
         };
 
-        dados.Chapas[p.Chapa!]++;
+        dados.Chapas[p.Chapa]++;
 
         return true;
     });

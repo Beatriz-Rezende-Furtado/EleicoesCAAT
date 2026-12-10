@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eleições CAAT 2027</title>
+<meta name="claude:search" content="Simulador de votação das eleições do CAAT 2027. A pessoa se identifica, conhece as chapas, vota e recebe a confirmação. Visual verde, em etapas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#26222e;font:1rem/1.5 Nunito,system-ui,sans-serif}
+header{max-width:520px;margin:24px auto 0;padding:0 16px}
+ol{display:flex;margin:0;padding:0;list-style:none;background:#ece4fa}
+li{flex:1;text-align:center;font-size:.92rem;position:relative;padding:14px 2px 26px;color:#645c75}
+li::before{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#26222e}
+li:first-child::before{left:50%}li:last-child::before{right:50%}
+li::after{content:"";position:absolute;left:calc(50% - 10px);bottom:-9px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #26222e;z-index:1}
+li.on{color:#26222e;font-weight:800}li.on::after{background:#b9a3e8}
+header ol{border-radius:14px 14px 0 0}
+h1,h2{font-family:Fredoka,Nunito,sans-serif;font-weight:600;color:#4b3585}
+.box,.urna{border-radius:18px}input,.tela,.fim{border-radius:12px}
+main{max-width:520px;margin:auto;padding:40px 16px 48px}
+section{display:none}section.on{display:block}
+h1{font-size:1.8rem;line-height:1.2;text-align:center;margin:0 0 10px}
+h2{font-size:1.15rem;margin:0}
+.sub{text-align:center;margin:0 0 24px;color:#645c75}
+.box{background:#f3eefc;padding:20px;margin-bottom:16px}
+label{display:block;font-weight:700;margin-bottom:6px}
+input{width:100%;font:inherit;padding:11px 12px;margin-bottom:16px;border:1px solid #b9a3e8;border-radius:3px;background:#fff;color:inherit}
+button{font:800 1rem Nunito,system-ui,sans-serif;color:#26222e;border:1px solid transparent;border-radius:12px;padding:12px 18px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid #6f52b5;outline-offset:2px}
+.main{width:100%;background:#c9b6f2}
+.sec{background:#fff;border-color:#b9a3e8}
+.err{color:#b3261e;min-height:1.5em;margin:0 0 8px}
+.note{text-align:center;color:#645c75;font-size:.93rem}
+dl{margin:12px 0}dl div{margin-bottom:4px}dt,dd{display:inline;margin:0}dt{font-weight:700}dt::after{content:": "}
+summary{cursor:pointer;color:#5b3fa8;font-weight:700;text-decoration:underline}
+.urna{background:#f1eef6;padding:24px}
+.tela{background:#fff;min-height:190px;display:grid;place-content:center;text-align:center;padding:16px;margin-bottom:44px;text-transform:uppercase}
+.op{display:block;width:100%;margin-bottom:28px;background:#d6c7f7;padding:22px;font-size:1.15rem}
+.op[aria-pressed=true]{background:#b39be8;border-color:#26222e;box-shadow:inset 0 0 0 1px #26222e}
+.row{display:flex;justify-content:space-between;gap:16px}.row button{width:44%;font-size:.9rem;text-transform:uppercase}
+#ok{background:#a8e6b8}#cancel{background:#ffbcaa}
+.fim{border:2px dashed #b9a3e8;text-align:center;padding:64px 24px;font-weight:700;font-size:1.2rem}
+</style>
+</head>
+<body>
+<header><ol><li>Identificação</li><li>Chapas</li><li>Votação</li></ol></header>
+<main>
+<section id="s0">
+  <h1>Eleições CAAT 2027</h1>
+  <p class="sub">Boas-vindas! Identifique-se para escolher a nova chapa gestora do CAAT.</p>
+  <div class="box">
+    <label for="nome">Nome completo</label>
+    <input id="nome" autocomplete="name" placeholder="Digite seu nome e sobrenome">
+    <label for="mat">Número de matrícula</label>
+    <input id="mat" autocomplete="off" inputmode="numeric" placeholder="Ex.: 20221202212120123">
+    <p class="err" id="erro" role="alert"></p>
+    <button class="main" id="entrar">Conhecer as chapas</button>
+  </div>
+  <p class="note">Somente estudantes de TADS podem votar, uma única vez.</p>
+</section>
+
+<section id="s1">
+  <h1>Conheça as chapas</h1>
+  <p class="sub">Veja quem faz parte e o que cada uma propõe.</p>
+  <article class="box">
+    <h2>Chapa ERROR 418</h2>
+    <dl>
+      <div><dt>Presidente</dt><dd>Leovaldo Bertogna Neto</dd></div>
+      <div><dt>Vice-presidente</dt><dd>Maria Olivia Barbosa de Lima</dd></div>
+      <div><dt>Tesoureiro</dt><dd>Leonardo Kauã Alves Borba</dd></div>
+      <div><dt>Secretária</dt><dd>Emily Odecio Tomicha</dd></div>
+      <div><dt>1º suplente</dt><dd>Ariel Patrik Pena Dorn</dd></div>
+    </dl>
+    <details><summary>Ver propostas</summary><p>Propostas a serem adicionadas pela chapa.</p></details>
+  </article>
+  <article class="box">
+    <h2>Chapa ERROR 2</h2>
+    <dl>
+      <div><dt>Presidente</dt><dd>A definir</dd></div>
+      <div><dt>Vice-presidente</dt><dd>A definir</dd></div>
+      <div><dt>Tesouraria</dt><dd>A definir</dd></div>
+      <div><dt>Secretaria</dt><dd>A definir</dd></div>
+      <div><dt>1º suplente</dt><dd>A definir</dd></div>
+    </dl>
+    <details><summary>Ver propostas</summary><p>Propostas a serem adicionadas pela chapa.</p></details>
+  </article>
+  <button class="main" id="irVotar">Ir para a votação</button>
+</section>
+
+<section id="s2">
+  <h1>Vote</h1>
+  <p class="sub">Escolha uma chapa e confirme.</p>
+  <div class="urna">
+  <div class="tela" aria-live="polite"><h2 id="tela">Nenhuma chapa selecionada</h2></div>
+  <button class="op" aria-pressed="false">ERROR 418</button>
+  <button class="op" aria-pressed="false">ERROR 2</button>
+  <div class="row">
+    <button id="ok" disabled>Confirmar</button>
+    <button id="cancel">Cancelar</button>
+  </div>
+  </div>
+  <p class="note"><button class="sec" id="voltar">Rever as chapas</button></p>
+</section>
+
+<section id="s3">
+  <div class="box fim">
+    <p>Seu voto foi registrado!<br>Obrigado pela participação.</p>
+    <p>A apuração dos votos será em<br>11/12/2026, às 20h45.</p>
+  </div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), ops=[...document.querySelectorAll('.op')];
+let escolha=null, nome='', matricula='';
+async function enviar(url,dados){
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
+    if(r.ok) return '';
+    return (await r.json()).mensagem;
+  }catch(e){return 'Não foi possível falar com o servidor.'}
+}
+function ir(n){
+  document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i===n));
+  document.querySelectorAll('li').forEach((l,i)=>{l.className=i===n?'on':i<n?'ok':''});
+  scrollTo(0,0);
+}
+function marcar(b){
+  escolha=b?b.textContent:null;
+  ops.forEach(o=>o.setAttribute('aria-pressed',o===b));
+  $('tela').textContent=b?'Chapa '+escolha:'Nenhuma chapa selecionada';
+  $('ok').disabled=!b;
+}
+$('entrar').onclick=async()=>{
+  nome=$('nome').value.trim(); matricula=$('mat').value.trim();
+  const erro=await enviar('/api/entrar',{nome,matricula});
+  $('erro').textContent=erro;
+  if(!erro) ir(1);
+};
+['nome','mat'].forEach(i=>$(i).onkeydown=e=>{if(e.key==='Enter')$('entrar').click()});
+$('irVotar').onclick=()=>ir(2);
+$('voltar').onclick=()=>ir(1);
+ops.forEach(o=>o.onclick=()=>marcar(o));
+$('cancel').onclick=()=>marcar(null);
+$('ok').onclick=async()=>{
+  $('ok').disabled=true;
+  const erro=await enviar('/api/votar',{nome,matricula,chapa:escolha});
+  $('erro').textContent=erro;
+  if(erro){marcar(null);ir(0)} else ir(3);
+};
+ir(0);
+</script>
+</body>
+</html>

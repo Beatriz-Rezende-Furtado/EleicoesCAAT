@@ -235,10 +235,10 @@ string? Validar(Pedido p)
 
     if (!Regex.IsMatch(
         p.Matricula ?? "",
-        "^[0-9]{17,}$"
+        "^[0-9]{17}$"
     ))
     {
-        return "A matrícula deve ter no mínimo 17 dígitos, só números.";
+        return "A matrícula deve ter exatamente 17 dígitos, só números.";
     }
 
     return null;
@@ -268,7 +268,7 @@ app.MapPost("/api/entrar", async (Pedido p) =>
 
     var dados = await LerDadosAsync();
 
-    var matriculaHash = HashMatricula(p.Matricula!);
+    var matriculaHash = HashMatricula(p.Matricula!.Trim());
 
     return dados.Eleitores.ContainsKey(matriculaHash)
         ? Erro("Essa matrícula já votou.")
@@ -287,7 +287,8 @@ app.MapPost("/api/votar", async (Pedido p) =>
         return Erro("Selecione uma chapa.");
     }
 
-    var matriculaHash = HashMatricula(p.Matricula!);
+    var matricula = p.Matricula!.Trim();
+    var matriculaHash = HashMatricula(matricula);
 
     string? erroVoto = null;
 
@@ -309,7 +310,8 @@ app.MapPost("/api/votar", async (Pedido p) =>
 
         dados.Eleitores[matriculaHash] = new Eleitor
         {
-            Nome = p.Nome!.Trim()
+            Nome = p.Nome!.Trim(),
+            Matricula = matricula
         };
 
         dados.Chapas[p.Chapa]++;
@@ -373,4 +375,5 @@ public class ElectionData
 public class Eleitor
 {
     public string Nome { get; set; } = "";
+    public string Matricula { get; set; } = "";
 }

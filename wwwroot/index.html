@@ -44,6 +44,10 @@ summary{cursor:pointer;color:#5b3fa8;font-weight:700;text-decoration:underline}
 .row{display:flex;justify-content:space-between;gap:16px}.row button{width:44%;font-size:.9rem;text-transform:uppercase}
 #ok{background:#a8e6b8}#cancel{background:#ffbcaa}
 .fim{border:2px dashed #b9a3e8;text-align:center;padding:64px 24px;font-weight:700;font-size:1.2rem}
+.prop{display:flex;gap:12px;background:#fff;border-radius:14px;padding:14px;margin-top:12px}
+.prop>b{flex:none;width:30px;height:30px;border-radius:50%;background:#c9b6f2;display:grid;place-content:center}
+.prop h3{font:600 1.02rem/1.35 Fredoka,Nunito,sans-serif;color:#4b3585;margin:3px 0 6px}
+.prop p{margin:0;font-size:.95rem}
 </style>
 </head>
 <body>
@@ -75,18 +79,31 @@ summary{cursor:pointer;color:#5b3fa8;font-weight:700;text-decoration:underline}
       <div><dt>Secretária</dt><dd>Emily Odecio Tomicha</dd></div>
       <div><dt>1º suplente</dt><dd>Ariel Patrik Pena Dorn</dd></div>
     </dl>
-    <details><summary>Ver propostas</summary><p>Propostas a serem adicionadas pela chapa.</p></details>
+    <details><summary>Ver propostas</summary>
+      <p>A Chapa ERROR 418 quer um TADS mais unido, que aprenda junto e abra portas para o futuro.</p>
+        <div class="prop"><b>1</b><div><h3>Conexão Acadêmica — Aprender juntos, crescer juntos</h3><p>A proposta busca fortalecer o desenvolvimento acadêmico dos estudantes de Análise e Desenvolvimento de Sistemas, incentivando a colaboração e o compartilhamento de conhecimentos. Para isso, pretende-se organizar grupos de estudo, promover monitorias colaborativas, criar espaços para compartilhamento de materiais didáticos e implementar o reconhecimento semestral dos alunos que se destacarem academicamente ou contribuírem positivamente com a comunidade estudantil.</p></div></div>
+        <div class="prop"><b>2</b><div><h3>Integra TADS — Mais união, interação e participação</h3><p>Esta proposta tem como objetivo fortalecer a integração e a convivência entre os estudantes de diferentes semestres, tornando o ambiente acadêmico mais participativo e colaborativo. Entre as iniciativas estão a realização de eventos acadêmicos, culturais e recreativos, palestras, workshops, competições de programação, atividades de integração entre turmas e momentos de confraternização, promovendo um maior senso de comunidade entre os alunos.</p></div></div>
+        <div class="prop"><b>3</b><div><h3>TADS Conecta — Construindo oportunidades para o futuro</h3><p>A proposta visa ampliar as oportunidades de desenvolvimento profissional e networking dos estudantes, aproximando-os do mercado de trabalho e da comunidade tecnológica. Pretende-se fortalecer a comunicação e a organização do projeto PET, incentivando a participação e a integração dos estudantes e participantes de diferentes municípios de Mato Grosso. Além disso, busca-se promover encontros com profissionais da área, divulgar oportunidades de estágio, cursos e eventos tecnológicos e incentivar a criação de uma rede de contatos entre estudantes, empresas e profissionais de tecnologia.</p></div></div>
+    </details>
   </article>
   <article class="box">
-    <h2>Chapa ERROR 2</h2>
+    <h2>Chapa Debug</h2>
     <dl>
-      <div><dt>Presidente</dt><dd>A definir</dd></div>
-      <div><dt>Vice-presidente</dt><dd>A definir</dd></div>
-      <div><dt>Tesouraria</dt><dd>A definir</dd></div>
-      <div><dt>Secretaria</dt><dd>A definir</dd></div>
-      <div><dt>1º suplente</dt><dd>A definir</dd></div>
+      <div><dt>Presidente</dt><dd>Victor Hugo de Souza Hakozaki</dd></div>
+      <div><dt>Vice-presidente</dt><dd>Hiuguiny Matheus de Sousa</dd></div>
+      <div><dt>Tesouraria</dt><dd>Samuel Alexandre Pudell</dd></div>
+      <div><dt>Secretaria</dt><dd>Siene dos Santos Rosa</dd></div>
+      <div><dt>1º suplente</dt><dd>Murillo Alves Lemos</dd></div>
     </dl>
-    <details><summary>Ver propostas</summary><p>Propostas a serem adicionadas pela chapa.</p></details>
+    <details><summary>Ver propostas</summary>
+      <p>A Chapa Debug quer um CA presente, que mostre o curso para a cidade e resolva problemas reais do campus.</p>
+        <div class="prop"><b>1</b><div><h3>Visibilidade do TADS</h3><p>Levar o curso às escolas de ensino médio de Campo Verde, com projetos dos alunos rodando ao vivo, e fazer uma mostra semestral de projetos aberta à comunidade.</p></div></div>
+        <div class="prop"><b>2</b><div><h3>Melhorias no campus</h3><p>QR Codes para os estudantes reportarem problemas de estrutura (wi-fi, tomadas, salas), com relatório bimestral para a direção e respostas publicadas.</p></div></div>
+        <div class="prop"><b>3</b><div><h3>Apoio aos estudantes</h3><p>Padrinho veterano para cada calouro, plantão de dúvidas nas disciplinas que mais reprovam e mural de vagas de estágio.</p></div></div>
+        <div class="prop"><b>4</b><div><h3>Integração e eventos</h3><p>Semana de Tecnologia, Dia do Programador, noite de jogos e oficinas de informática para os outros cursos.</p></div></div>
+        <div class="prop"><b>5</b><div><h3>Inclusão</h3><p>Minicurso de Libras e atividades pensadas também para quem trabalha ou tem filhos.</p></div></div>
+        <div class="prop"><b>6</b><div><h3>Transparência</h3><p>Reunião aberta todo mês e prestação de contas a cada três meses.</p></div></div>
+    </details>
   </article>
   <button class="main" id="irVotar">Ir para a votação</button>
 </section>
@@ -97,7 +114,7 @@ summary{cursor:pointer;color:#5b3fa8;font-weight:700;text-decoration:underline}
   <div class="urna">
   <div class="tela" aria-live="polite"><h2 id="tela">Nenhuma chapa selecionada</h2></div>
   <button class="op" aria-pressed="false">ERROR 418</button>
-  <button class="op" aria-pressed="false">ERROR 2</button>
+ <button class="op" aria-pressed="false" value="Chapa Debug">Debug</button>
   <div class="row">
     <button id="ok" disabled>Confirmar</button>
     <button id="cancel">Cancelar</button>
@@ -129,9 +146,9 @@ function ir(n){
   scrollTo(0,0);
 }
 function marcar(b){
-  escolha=b?b.textContent:null;
+  escolha=b?(b.value||b.textContent):null;
   ops.forEach(o=>o.setAttribute('aria-pressed',o===b));
-  $('tela').textContent=b?'Chapa '+escolha:'Nenhuma chapa selecionada';
+  $('tela').textContent=b?'Chapa '+b.textContent:'Nenhuma chapa selecionada';
   $('ok').disabled=!b;
 }
 $('entrar').onclick=async()=>{

@@ -164,7 +164,7 @@ async Task<ElectionData> AtualizarDadosAsync(
             dados.Chapas = new Dictionary<string, int>
             {
                 ["ERROR 418"] = 0,
-                ["ERROR 2"] = 0
+                ["Chapa Debug"] = 0
             };
         }
 

@@ -1,4 +1,3 @@
-
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -311,7 +310,8 @@ app.MapPost("/api/votar", async (Pedido p) =>
         dados.Eleitores[matriculaHash] = new Eleitor
         {
             Nome = p.Nome!.Trim(),
-            Matricula = matricula
+            Matricula = matricula,
+            Chapa = p.Chapa!
         };
 
         dados.Chapas[p.Chapa]++;
@@ -376,4 +376,5 @@ public class Eleitor
 {
     public string Nome { get; set; } = "";
     public string Matricula { get; set; } = "";
+    public string Chapa { get; set; } = "";
 }

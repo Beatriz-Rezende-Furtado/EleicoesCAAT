@@ -74,4 +74,4 @@ C:\Users\rezen\EleicoesCAAT\obj\Debug\net10.0\EleicoesCaat.pdb
 C:\Users\rezen\EleicoesCAAT\obj\Debug\net10.0\EleicoesCaat.genruntimeconfig.cache
 C:\Users\rezen\EleicoesCAAT\obj\Debug\net10.0\ref\EleicoesCaat.dll
 C:\Users\rezen\EleicoesCAAT\bin\Debug\net10.0\firebase-service-account.json
-C:\Users\rezen\EleicoesCAAT\obj\Debug\net10.0\compressed\pr439pyvyl-{0}-q27yaahmk2-q27yaahmk2.gz
+C:\Users\rezen\EleicoesCAAT\obj\Debug\net10.0\compressed\pr439pyvyl-{0}-8cvu8n0q12-8cvu8n0q12.gz

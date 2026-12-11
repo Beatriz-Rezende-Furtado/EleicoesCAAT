@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("EleicoesCaat")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+12d9f56b38db77c6dcb805d6d7b936d3909e3728")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7f5ea7a28d6254359fe74380317c7264cdd13787")]
 [assembly: System.Reflection.AssemblyProductAttribute("EleicoesCaat")]
 [assembly: System.Reflection.AssemblyTitleAttribute("EleicoesCaat")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

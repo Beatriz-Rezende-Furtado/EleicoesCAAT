@@ -129,6 +129,16 @@ summary{cursor:pointer;color:#5b3fa8;font-weight:700;text-decoration:underline}
     <p>A apuração dos votos será em<br>11/12/2026, às 20h45.</p>
   </div>
 </section>
+
+<section id="s4">
+  <h1>Resultado</h1>
+  <p class="sub">A votação foi encerrada às 20h45 de 11/12/2026.</p>
+  <div class="box fim">
+    <p>Votos por chapa</p>
+    <div id="resLista"></div>
+    <p id="resTotal"></p>
+  </div>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id), ops=[...document.querySelectorAll('.op')];
@@ -155,6 +165,7 @@ $('entrar').onclick=async()=>{
   nome=$('nome').value.trim(); matricula=$('mat').value.trim();
   const erro=await enviar('/api/entrar',{nome,matricula});
   $('erro').textContent=erro;
+  if(erro&&erro.includes('encerrada')&&await verResultado()) return;
   if(!erro) ir(1);
 };
 ['nome','mat'].forEach(i=>$(i).onkeydown=e=>{if(e.key==='Enter')$('entrar').click()});
@@ -166,9 +177,29 @@ $('ok').onclick=async()=>{
   $('ok').disabled=true;
   const erro=await enviar('/api/votar',{nome,matricula,chapa:escolha});
   $('erro').textContent=erro;
+  if(erro&&erro.includes('encerrada')&&await verResultado()) return;
   if(erro){marcar(null);ir(0)} else ir(3);
 };
+async function verResultado(){
+  try{
+    const r=await fetch('/api/resultado');
+    if(!r.ok) return false;
+    const lista=await r.json();
+    const box=$('resLista'); box.textContent='';
+    let total=0;
+    lista.forEach(c=>{
+      total+=c.votos;
+      const h=document.createElement('h2');
+      h.textContent='Chapa '+c.chapa.replace(/^Chapa /,'')+': '+c.votos+(c.votos===1?' voto':' votos');
+      box.append(h);
+    });
+    $('resTotal').textContent='Total: '+total+(total===1?' voto':' votos');
+    ir(4);
+    return true;
+  }catch(e){return false}
+}
 ir(0);
+verResultado();
 </script>
 </body>
 </html>
